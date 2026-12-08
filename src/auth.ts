@@ -1,16 +1,18 @@
 import { EpicEndpoints } from './endpoints.js';
 import { EpicAPIError } from './error.js';
 import type { AnyGrant, DeviceAuthResponse, EpicAuthResponse, EpicVerifyAuthResponse, EpicVerifyAuthResponseWithPerms, FetchOptions, InternalCredentials } from './types.js';
-import { FortniteGameClient } from './util.js';
+import { DefaultUserAgent, FortniteGameClient } from './util.js';
 
 export class EpicAuthManager {
 	#credentials: InternalCredentials | null = null;
 	accountId: string | null = null;
 	autoRefresh: boolean;
 	gameClient: string = FortniteGameClient.ANDROID;
-	constructor(autoRefresh: boolean, gameClient?: string) {
+	userAgent: string = DefaultUserAgent;
+	constructor(autoRefresh: boolean, gameClient?: string, userAgent?: string) {
 		this.autoRefresh = autoRefresh;
 		if (gameClient !== undefined) this.gameClient = gameClient;
+		if (userAgent !== undefined) this.userAgent = userAgent;
 	}
 	#editCredentials(authResponse: EpicAuthResponse) {
 		this.accountId = authResponse.account_id;
@@ -41,7 +43,11 @@ export class EpicAuthManager {
 			}
 		}
 
-		const res = await fetch(url, init);
+		// Epic's load balancer rejects requests with Node's default User-Agent with an HTML 403
+		const headers = new Headers(init.headers);
+		if (!headers.has('User-Agent')) headers.set('User-Agent', this.userAgent);
+
+		const res = await fetch(url, { ...init, headers });
 		if (!returnRes) return res.status;
 
 		if (res.ok) {
