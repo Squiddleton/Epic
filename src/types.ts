@@ -4,6 +4,7 @@ export interface EpicClientOptions {
 	autoRefresh?: boolean;
 	gameClient?: string;
 	seasonsLength?: number;
+	userAgent?: string;
 }
 
 export interface GetBulkStatsOptions {
